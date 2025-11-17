@@ -249,10 +249,10 @@ Execute `dbt docs generate` and then `dbt docs serve`
 In conjunction to the material provided above, check [Solutions](./docs/sanlam_fintech_solutions.pdf) for the solutions to the problem statement, and bonus material: **End-to-End Data Pipeline** — Check [Data Pipeline ERD](./docs/images/sanlam_end_to_end_data_pipeline_erd.png).
 
 ## Submission Checklist
-✅ 1. Conceptual + Logical ERD: Silver and Gold layer ERDs with details
-✅ 2. Domain Breakdown: Explains entities, facts, relationships, performance understanding
-✅ 3. dbt Refactored Structure: Full project with Source -> Staging -> Intermediate -> Marts
-✅ 4. Analytics-ready flat table: Provided via marts/marketing/ models providing features for insights and ML
-✅ 5. (Optional) Tests & Docs: Custom SQL tests, Schema tests, and README.md (complete and professional)
-✅ 6. Bonus Material: End-to-End Data Pipeline
-✅ 7. Feedback on the exercise: Representative of a production analytics engineering workflow
+1. ✅ Conceptual + Logical ERD: Silver and Gold layer ERDs with details
+2. ✅ Domain Breakdown: Explains entities, facts, relationships, performance understanding
+3. ✅ dbt Refactored Structure: Full project with Source -> Staging -> Intermediate -> Marts
+4. ✅ Analytics-ready flat table: Provided via marts/marketing/ models providing features for insights and ML
+5. ✅ (Optional) Tests & Docs: Custom SQL tests, Schema tests, and README.md (complete and professional)
+6. ✅ Bonus Material: End-to-End Data Pipeline
+7. ✅ Feedback on the exercise: Representative of a production analytics engineering workflow
