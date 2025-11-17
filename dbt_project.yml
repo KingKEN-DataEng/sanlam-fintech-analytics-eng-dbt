@@ -1,0 +1,276 @@
+name: 'sanlam-fintech-analytics-eng-dbt'
+version: '1.0.0' # Internal project tracking and release management (versioning)
+config-version: 2 # Set of config. rules and syntax that dbt compiler should follow (default 2)
+
+profile: 'sanlam_fintech' # Links with profiles.yml (external to dbt project) for connection configs with data warehouse - Snowflake 
+
+model-paths: ["models"]
+analysis-paths: ["analysis"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+target-path: "target" # Saves all of this generated SQL, metadata, and logs into target/ folder at root  
+                      # target/ folder created via dbt run, dbt compile, dbt test, or dbt docs generate 
+clean-targets: # Execute dbt clean to delete contents of these folders
+  - "target"
+  - "dbt_packages" # dbt-utils (external package) downloaded (dbt deps) into this folder 
+
+models:
+  sanlam-fintech-analytics-eng-dbt:  # This matches the project name above
+  
+    # Silver Layer - Staging models
+    staging:
+      +materialized: table
+      +schema: staging
+      +tags: ['silver', 'staging']
+      
+      # Subdirectories inherit parent config but can be overridden
+      ga4:
+        +tags: ['silver', 'staging', 'pii_handled']  # GA4 gets additional PII tag
+        
+    # Silver Layer - Intermediate (integrated) models
+    intermediate:
+      +materialized: table
+      +schema: intermediate
+      +tags: ['silver', 'intermediate']
+      
+    # Gold Layer - Mart models
+    marts:
+      marketing:
+        +materialized: table
+        +schema: marts_marketing
+        +tags: ['gold', 'marketing']
+      analytics:
+        +materialized: table
+        +schema: marts_analytics  
+        +tags: ['gold', 'analytics']
+
+seeds:
+  sanlam-fintech-analytics-eng-dbt:
+    +schema: seeds
+    # Optional: ensure they are materialized as tables and don't overwrite existing tables easily
+    +materialized: table
+    +overwrite: false
+
+snapshots:
+  sanlam_fintech:
+    +target_schema: snapshots
+    +unique_key: id
+    +strategy: timestamp
+    +updated_at: updated_at
+
+vars:
+  # Global configurations
+  platform_candidates: ['tiktok', 'meta', 'google', 'dv360', 'sa360', 'ga4']
+  source_candidates: [
+    'ad_report_daily', 'campaign_history', 'advertiser', 'basic_ad', 'basic_ad_actions', 'account_history', 
+    'ad_stats', 'campaign_stats', 'standard_all', 'ad_device_report', 'campaign_prebuilt', 'customer', 'events'
+  ]
+  platform_patterns:
+    tiktok: ['TIKTOK']
+    meta: ['FACEBOOK', 'INSTA']
+    google: ['GSN', 'SA360', 'DEMANDGEN', 'PMAX', 'GOOGLEADS']
+    sa360: ['GSN', 'SA360', 'DEMANDGEN', 'PMAX']
+
+  # Global defaults for precision/scale
+  default_type_rules:
+    int:    { precision: 38, scale: 0 }
+    float:  { precision: 12, scale: 2 }
+    rate:   { precision: 10, scale: 4 }
+
+  # Platform_source configurations:
+  # TIKTOK
+  tiktok_ad_report_daily:
+    date: ['stat_time_day']
+    int: [
+      'ad_id', 'campaign_id', 'adgroup_id', 'reach', 'clicks', 'impressions', 'follows', 'comments', 
+      'likes', 'profile_visits', 'shares', 'video_views_p_25', 'video_views_p_50', 'video_views_p_75', 'video_views_p_100', 
+      'video_watched_2_s', 'video_watched_6_s', 'video_play_actions', 'total_landing_page_view', 'conversion'
+    ]
+    float: ['spend']
+    columns_to_select: [
+      'stat_time_day', 'ad_id', 'campaign_id', 'adgroup_id', 'spend', 'reach', 'clicks', 'impressions', 'follows', 'comments', 
+      'likes', 'profile_visits', 'shares', 'video_views_p_25', 'video_views_p_50', 'video_views_p_75', 'video_views_p_100', 
+      'video_watched_2_s', 'video_watched_6_s', 'video_play_actions', 'total_landing_page_view', 'conversion'
+    ]
+    column_aliases:
+      stat_time_day: date
+      video_play_actions: video_views
+      total_landing_page_view: landing_page_views
+
+  tiktok_campaign_history:
+    int: ['campaign_id', 'advertiser_id']
+    string: ['campaign_name', 'campaign_type', 'status']
+    columns_to_select: ['campaign_id', 'advertiser_id', 'campaign_name', 'campaign_type', 'status']
+    column_aliases:
+      status: campaign_status
+
+  tiktok_advertiser:
+    int: ['id']
+    string: ['name']
+    columns_to_select: ['id', 'name']
+    column_aliases:
+      id: advertiser_id
+      name: account_name
+
+  # META
+  meta_action_metrics: [
+    'page_engagement', 'post_engagement', 'video_view', 'link_click', 'post_reaction', 'landing_page_view', 
+    'onsite_conversion', 'offsite_conversion', 'post', 'comment', 'like', 'lead'
+  ]
+
+  meta_basic_ad:
+    date: ['date']
+    int: ['ad_id', 'campaign_id', 'reach', 'impressions']
+    string: ['ad_name']
+    float: ['spend']
+    columns_to_select: ['date', 'ad_id', 'ad_name', 'campaign_id', 'reach', 'impressions', 'spend']
+
+  meta_basic_ad_actions:
+    date: ['date']
+    int: ['ad_id']
+    string: ['action_type']
+    columns_to_select: ['date', 'ad_id', 'action_type']
+
+  meta_campaign_history:
+    int: ['campaign_id', 'account_id']
+    string: ['campaign_name', 'objective', 'status']
+    columns_to_select: ['campaign_id', 'account_id', 'campaign_name', 'objective', 'status']
+    column_aliases:
+      objective: campaign_type
+      status: campaign_status
+      account_id: advertiser_id
+
+  meta_account_history:
+    int: ['id']
+    string: ['name']
+    columns_to_select: ['id', 'name']
+    column_aliases:
+      id: advertiser_id
+      name: account_name
+
+  # GOOGLE
+  google_ad_stats:
+    date: ['date']
+    int: ['ad_id', 'ad_group_id', 'campaign_id', 'impressions', 'clicks', 'interactions', 'video_views', 'conversions']
+    string: ['ad_name']
+    float: ['cost_micros']
+    columns_to_select: [
+      'date', 'ad_id', 'ad_name', 'ad_group_id', 'campaign_id', 'impressions', 'clicks', 'interactions', 'video_views', 
+      'conversions', 'cost_micros'
+    ]
+
+  google_campaign_stats:
+    date: ['date']
+    int: ['id', 'impressions', 'clicks', 'interactions', 'conversions']
+    float: ['cost_micros']
+    columns_to_select: ['date', 'id', 'impressions', 'clicks', 'interactions', 'conversions', 'cost_micros']
+    column_aliases:
+      id: campaign_id
+      name: account_name
+
+  google_standard_all:
+    date: ['date']
+    int: ['campaign_id', 'video_views', 'engagements']
+    rate: ['video_quartile_p_25_rate', 'video_quartile_p_50_rate', 'video_quartile_p_75_rate', 'video_quartile_p_100_rate']
+    columns_to_select: [
+      'date', 'campaign_id', 'video_views', 'engagements', 'video_quartile_p_25_rate', 'video_quartile_p_50_rate', 
+      'video_quartile_p_75_rate', 'video_quartile_p_100_rate'
+    ]
+
+  google_campaign_history:
+    int: ['id', 'customer_id']
+    string: ['name', 'advertising_channel_type', 'status']
+    columns_to_select: ['id', 'customer_id', 'name', 'advertising_channel_type', 'status']
+    column_aliases:
+      id: campaign_id
+      customer_id: advertiser_id
+      name: campaign_name
+      advertising_channel_type: channel
+      status: campaign_status
+
+  google_account_history:
+    int: ['id']
+    string: ['descriptive_name']
+    columns_to_select: ['id', 'descriptive_name']
+    column_aliases:
+      id: advertiser_id
+      descriptive_name: account_name
+
+  # DV360
+  dv360_standard_all:
+    date: ['date']
+    int: [
+      'campaign_id', 'line_item_id', 'creative_id', 'advertiser_id', 'impressions', 'clicks', 
+      'first_quartile_views_video', 'midpoint_views_video', 'third_quartile_views_video', 'complete_views_video',
+      'starts_video', 'post_click_conversions', 'post_view_conversions' 
+    ]
+    string: ['campaign', 'line_item', 'creative', 'ad_type', 'advertiser']
+    float: ['revenue_adv_currency']
+    columns_to_select: [
+      'date', 'campaign_id', 'line_item_id', 'creative_id', 'advertiser_id', 'impressions', 'clicks',
+      'first_quartile_views_video', 'midpoint_views_video', 'third_quartile_views_video', 'complete_views_video',
+      'starts_video', 'post_click_conversions', 'post_view_conversions', 'campaign', 'line_item', 'creative', 
+      'ad_type', 'advertiser', 'revenue_adv_currency'
+    ]
+    column_aliases:
+      campaign: campaign_name 
+      advertiser: account_name
+      creative: creative_name
+      revenue_adv_currency: spend
+      starts_video: video_views
+      first_quartile_views_video: video_views_p_25
+      midpoint_views_video: video_views_p_50
+      third_quartile_views_video: video_views_p_75
+      complete_views_video: video_views_p_100
+
+  # SA360
+  sa360_ad_device_report:
+    date: ['date']
+    int: ['ad_id', campaign_id, 'impressions', 'clicks', 'client_account_conversions', 'visits']
+    string: ['ad_name']
+    float: ['cost_micros']
+    columns_to_select: [
+      'date', 'ad_id', 'ad_name', campaign_id, 'impressions', 'clicks', 'client_account_conversions', 
+      'visits', 'cost_micros'
+    ]
+    column_aliases:
+      client_account_conversions: conversions
+      visits: landing_page_views
+
+  sa360_campaign_prebuilt:
+    int: ['id', 'customer_id']
+    string: ['name', 'status']
+    columns_to_select: ['id', 'customer_id', 'name', 'status']
+    column_aliases:
+      id: campaign_id
+      customer_id: advertiser_id
+      name: campaign_name
+      status: campaign_status
+
+  sa360_customer:
+    int: ['id']
+    string: ['descriptive_name']
+    columns_to_select: ['id', 'descriptive_name']
+    column_aliases:
+      id: advertiser_id
+      descriptive_name: account_name
+
+  # GA4
+  ga4_action_metrics: [
+    'call_me_back', 'email_submit', 'coach_cellphone_submit', 'coach_email', 'coach_otp', 
+    'tfsa_online_application', 'ra_online_application'
+  ]
+
+  ga4_events:
+    date: ['date']
+    int: ['engagement_time_msec']
+    string: ['page_location', 'event_name', 'user_pseudo_id']
+    columns_to_select: ['date', 'engagement_time_msec', 'page_location', 'event_name', 'user_pseudo_id'] 
+
+  date_spine_start_date: '2024-01-01'
+  date_spine_end_date: 'current_date()'
+
+

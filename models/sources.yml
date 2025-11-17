@@ -1,0 +1,74 @@
+version: 2
+
+sources:
+  - name: tiktok_ads
+    database: sanlam_raw
+    schema: tiktok 
+    description: "Raw data (Bronze layer) from the TikTok Ads API, ingested via Fivetran"
+    tables:
+      - name: ad_report_daily
+        description: "Daily performance metrics at the ad level"
+      - name: campaign_history
+        description: "Historical metadata and attributes for campaigns (SCD Type 2 source data)"
+      - name: advertiser
+        description: "Advertiser/Account level metadata"
+
+  - name: meta
+    database: sanlam_raw
+    schema: meta 
+    description: "Raw data from the Meta (Facebook/Instagram) Ads API, ingested via Fivetran or similar ETL tool"
+    tables:
+      - name: basic_ad
+        description: "Ad level daily performance metrics (spend, impressions, reach, etc.)"
+      - name: basic_ad_actions
+        description: "Ad level daily performance action/engagement metrics (page_engagements, clicks, posts, comments, likes, etc.)"        
+      - name: campaign_history
+        description: "Historical metadata and attributes for campaigns"
+      - name: account_history
+        description: "Historical metadata and attributes for accounts/advertisers"
+
+  - name: google_ads
+    database: sanlam_raw
+    schema: google_ads 
+    description: "Raw data from the Google Ads API, ingested via Fivetran or similar ETL tool"
+    tables:
+      - name: ad_stats
+        description: "Daily performance stats at the ad level"
+      - name: campaign_stats
+        description: "Daily performance stats aggregated at the campaign level (used for campaigns without ad-level data)"
+      - name: standard_all
+        description: "Detailed video metrics and standard performance data"
+      - name: campaign_history
+        description: "Historical metadata and attributes for campaigns"
+      - name: account_history
+        description: "Historical metadata and attributes for accounts/advertisers"
+
+  - name: dv360
+    database: sanlam_raw
+    schema: dv360 
+    description: "Raw data from Display & Video 360, ingested via Fivetran or similar ETL tool"
+    tables:
+      - name: standard_all
+        description: "Detailed video metrics and standard performance data"
+
+  - name: sa360
+    database: sanlam_raw
+    schema: sa360 
+    description: "Raw data from Search Ads 360, ingested via Fivetran or similar ETL tool"
+    tables:
+      - name: ad_device_report
+        description: "Ad level performance reports"
+      - name: campaign_prebuilt
+        description: "Historical metadata and attributes for campaigns"       
+      - name: customer
+        description: "Historical metadata and attributes for accounts/advertisers"
+
+  - name: ga4
+    database: sanlam_raw
+    schema: ga4 
+    description: "Raw web analytics event data from Google Analytics 4, ingested via Fivetran or similar ETL tool"
+    tables:
+      - name: events 
+        description: "Aggregated daily campaign performance metrics from GA4 raw event data"
+
+
